@@ -84,8 +84,9 @@ function list(){
 function open_(s){
   const key='R'+Date.now(), kind=tab, ph=phone(s.phone);
   const text=`السلام علیکم ورحمۃ اللہ۔ ${s.name}، ${kind==='s'?'ماہانہ فیس':'مقررہ ماہانہ رقم'} ${s.fee} روپے۔ ${s.balance>0?'باقی رقم '+s.balance+' روپے ہے، سہولت کے مطابق ادا فرما دیں۔':'ادائیگی موصول ہو چکی ہے۔'} جزاکم اللہ خیراً۔ مدرسہ اشرفیہ تجوید القرآن`;
-  modal(`<b>${esc(s.name)}</b><small>${esc(s.father)}</small><input id="a" type="number" value="${s.balance>0?s.balance:s.fee}"><button id="pay">رقم وصول کریں</button><button class="alt" id="wa">واٹس ایپ پیغام</button><button class="del" id="rm">فہرست سے خارج کریں</button>`);
+  modal(`<b>${esc(s.name)}</b><small>${esc(s.father)}</small><input id="a" type="number" value="${s.balance>0?s.balance:s.fee}"><button id="pay">رقم وصول کریں</button><button class="alt" id="wa">واٹس ایپ پیغام</button><button class="alt" id="sm">SMS (ان باکس) پیغام</button><button class="del" id="rm">فہرست سے خارج کریں</button>`);
   $('#wa').onclick=()=>ph?window.open(`https://wa.me/${ph}?text=${encodeURIComponent(text)}`):say('موبائل نمبر درج نہیں');
+  $('#sm').onclick=()=>ph?location.href=`sms:+${ph}?body=${encodeURIComponent(text)}`:say('موبائل نمبر درج نہیں');
   $('#pay').onclick=()=>send('pay',{kind,id:s.id,amount:$('#a').value,key},'وصولی محفوظ ہو گئی');
   $('#rm').onclick=e=>{const b=e.target;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='تصدیق: دوبارہ دبائیں';return}send('remove',{kind,id:s.id},'خارج کر دیا گیا')};
 }
