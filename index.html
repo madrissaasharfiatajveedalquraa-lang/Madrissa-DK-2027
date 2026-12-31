@@ -1,0 +1,208 @@
+<!doctype html><html lang="ur" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>مدرسہ اشرفیہ حساب</title>
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#0b2a6b">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--blue:#0b2a6b;--gold:#d9a62e;--green:#0d7a3f;--paper:#f3f6fc;--ink:#14213d;--red:#b3261e}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/2.1 'Noto Nastaliq Urdu',serif}
+header{background:var(--blue);color:#fff;text-align:center;padding:20px 16px 26px;border-bottom:5px solid var(--gold);border-radius:0 0 50% 50%/0 0 28px 28px}
+header img{width:104px;height:104px;border-radius:50%;background:#fff}h1{font-size:19px;margin:8px 0 0}
+main{max-width:520px;margin:auto;padding:16px}
+select,input,button{font:inherit;width:100%;padding:8px 14px;margin:5px 0;border-radius:10px;border:1px solid #c5cfe6;background:#fff;color:var(--ink)}
+button{background:var(--green);border:0;color:#fff;font-weight:700}button.alt{background:var(--blue)}button.del{background:none;color:var(--red)}
+button:disabled{opacity:.5}
+.sum{display:flex;gap:10px}.sum div{flex:1;background:#fff;border-top:3px solid var(--gold);padding:8px;text-align:center;border-radius:8px}.sum b{display:block;font-size:22px}
+.st{background:#fff;border-bottom:1px solid #dce3f2;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;cursor:pointer}
+.due{color:var(--red);font-weight:700}small{display:block;color:#5b6785}
+dialog{border:0;border-top:5px solid var(--gold);border-radius:16px;width:min(92vw,420px)}dialog::backdrop{background:#0b2a6bb0}
+#msg{position:fixed;bottom:12px;left:12px;right:12px;background:var(--ink);color:#fff;border-radius:10px;padding:8px;text-align:center;z-index:9}#msg:empty{display:none}
+nav{display:flex;gap:6px}nav button{background:#fff;color:var(--blue);padding:4px}nav button.on{background:var(--blue);color:#fff}canvas{width:100%;background:#fff;border:1px dashed var(--blue);border-radius:10px;touch-action:none}.off{text-decoration:line-through;opacity:.6}
+main{max-width:640px}header{background:linear-gradient(160deg,#123a8c,#071d4d)}button,.st,.sum div{box-shadow:0 2px 8px #0b2a6b1f}.st{border-radius:12px;margin:6px 0;border:0;border-inline-start:4px solid var(--gold)}nav{overflow-x:auto}nav button{white-space:nowrap;font-size:13px}
+table{width:100%;border-collapse:collapse;background:#fff;font-size:12px}th{background:var(--blue);color:#fff}th,td{border:1px solid #9aa8cc;padding:3px 5px;text-align:center}td img{max-width:80px;max-height:60px}.head{text-align:center}.head img{width:80px}
+.ro nav [data-k=r],.ro nav [data-k=e],.ro #new,.ro #pay,.ro #rm,.ro #no{display:none}
+@media print{header,nav,.np,#msg,#page>.due{display:none!important}body{background:#fff}main{max-width:none;padding:0}th{color:#000;background:#ddd}tr{break-inside:avoid}}
+</style></head><body>
+<header><img src="icon-192.png" alt="مدرسے کا لوگو"><h1>مدرسہ اشرفیہ تجوید القرآن، دریا خان</h1></header>
+<main id="app"></main><dialog id="dlg"></dialog><div id="msg"></div>
+<script>
+const $=s=>document.querySelector(s), app=$('#app'), dlg=$('#dlg');
+const esc=v=>String(v).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+let pin='', D, busy=false;
+function say(t){$('#msg').textContent=t;clearTimeout(say.t);say.t=setTimeout(()=>$('#msg').textContent='',4000)}
+async function call(action,extra={}){
+  if(busy)return;busy=true;say('انتظار فرمائیں…');
+  try{const r=await(await fetch(get('api'),{method:'POST',body:JSON.stringify({action,pin,...extra})})).json();
+    $('#msg').textContent='';if(r.error){say(r.error);return}return r}
+  catch(e){say('رابطہ نہیں ہو سکا۔ انٹرنیٹ اور لنک دیکھیں۔')}
+  finally{busy=false}
+}
+function login(){
+  if(!get('api')){app.innerHTML='<p>Apps Script کا لنک یہاں پیسٹ کریں</p><input id="u" dir="ltr"><button id="b">محفوظ کریں</button>';
+    $('#b').onclick=()=>{const u=$('#u').value.trim();if(!u.startsWith('https://script.google.com/'))return say('لنک درست نہیں');try{localStorage.setItem('api',u)}catch(e){}login()};return}
+  app.innerHTML='<form id="f"><input id="p" type="password" inputmode="numeric" placeholder="PIN کوڈ" autofocus><button>ایپ کھولیں</button></form>';
+  $('#f').onsubmit=async e=>{e.preventDefault();pin=$('#p').value;const r=await call('load');if(!r)return;r.mustChange?changePin():show(r)};
+}
+function changePin(){
+  app.innerHTML='<form id="f"><p>حفاظت کے لیے نیا PIN رکھیں</p><input id="p" type="password" inputmode="numeric" placeholder="نیا PIN"><button>تبدیل کریں</button></form>';
+  $('#f').onsubmit=async e=>{e.preventDefault();const n=$('#p').value;if(await call('changePin',{newPin:n})){pin=n;const r=await call('load');r&&show(r)}};
+}
+let tab='h';
+const PAGES={h:'ڈیش بورڈ',s:'طلبہ',d:'دکانیں',r:'رسید',e:'خرچ'};
+const opts=a=>a.map(x=>`<option>${x}</option>`).join('');
+const phone=p=>{p=p.replace(/\D/g,'').replace(/^0092/,'92').replace(/^0/,'92');return p.length===10?'92'+p:p};
+function modal(html){dlg.innerHTML=html+'<button class="alt" id="x">بند کریں</button>';dlg.showModal();$('#x').onclick=()=>dlg.close()}
+function show(r){D=r;dlg.close();draw()}
+function draw(){
+  app.innerHTML='<nav>'+Object.entries(PAGES).map(([k,v])=>`<button data-k="${k}" class="${k===tab?'on':''}">${v}</button>`).join('')+'</nav><div id="page"></div>';
+  document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{tab=b.dataset.k;draw()});
+  const p=$('#page'), m=D.month, box=(t,v,c='')=>`<div>${t}<b class="${c}">${v||0}</b></div>`;
+  if(tab==='h'){
+    p.innerHTML=`<div class="sum">${box('موجودہ رقم',D.total)}</div><p>اس ماہ</p><div class="sum">${box('فیس',m['فیس'])}${box('صدقات و زکوٰۃ',(m['صدقہ']||0)+(m['زکوٰۃ']||0))}</div><br><div class="sum">${box('دکانیں',m['دکان'])}${box('عطیہ و متفرق',(m['عطیہ']||0)+(m['متفرق']||0))}${box('اخراجات',D.spent,'due')}</div><p>تازہ اندراجات</p>`+
+    D.recent.map(x=>`<div class="st" data-k="${esc(x.key)}"><div class="${x.off?'off':''}">${esc(x.title)}<small>${new Date(x.t).toLocaleString('en-GB')} ${esc(x.off||'')}</small></div><b>${x.amount}</b></div>`).join('');
+    p.querySelectorAll('.st').forEach(e=>e.onclick=()=>{const x=D.recent.find(y=>y.key===e.dataset.k);if(x.off)return;
+      modal(`<p>${esc(x.title)}: ${x.amount}</p><input id="why" placeholder="منسوخی کی وجہ"><button id="no">اندراج منسوخ کریں</button>`);
+      $('#no').onclick=()=>send('cancel',{key:x.key,reason:$('#why').value},'اندراج منسوخ ہو گیا')});
+  }else if(tab==='s'||tab==='d'){
+    p.innerHTML=`<input id="q" placeholder="${tab==='s'?'نام یا ولدیت':'دکاندار یا دکان'} تلاش کریں"><div id="list"></div><button class="alt" id="new">نیا ${tab==='s'?'طالب علم':'دکاندار'} شامل کریں</button>`;
+    $('#q').oninput=list;$('#new').onclick=form;list();
+  }else if(tab==='r'){
+    const key='R'+Date.now();
+    p.innerHTML=`<input id="n" placeholder="دینے والے کا نام"><input id="ph" placeholder="موبائل (اختیاری)"><select id="t">${opts(['صدقہ','زکوٰۃ','عطیہ','متفرق'])}</select><input id="a" type="number" placeholder="رقم"><button id="go">رسید کاٹیں</button>`;
+    $('#go').onclick=async()=>{const q={key,name:$('#n').value.trim(),type:$('#t').value,amount:$('#a').value},ph=phone($('#ph').value);
+      const r=await call('receipt',q);if(!r)return;show(r);
+      modal(`<p>رسید محفوظ ہو گئی</p>`+(ph?'<button id="wa">واٹس ایپ رسید</button>':''));
+      if(ph)$('#wa').onclick=()=>window.open(`https://wa.me/${ph}?text=${encodeURIComponent(`مدرسہ اشرفیہ تجوید القرآن، دریا خان\nرسید: ${key}\nتاریخ: ${new Date().toLocaleDateString('en-GB')}\nنام: ${q.name}\n${q.type}: ${q.amount} روپے\nجزاکم اللہ خیراً`)}`)};
+  }else expense(p);
+}
+async function send(a,q,done){const r=await call(a,q);if(r){show(r);say(done)}}
+function list(){
+  const q=$('#q').value.trim(), all=D[tab];
+  $('#list').innerHTML=all.filter(s=>(s.name+' '+s.father).includes(q)).map(s=>`<div class="st" data-id="${esc(s.id)}"><div><b>${esc(s.name)}</b><small>${esc(s.father)}، ${s.fee}${s.day?'، '+(tab==='d'?'تاریخ ':'')+esc(s.day):''}</small></div><div class="${s.balance>0?'due':''}">${s.balance>0?'بقایا '+s.balance:s.balance<0?'پیشگی '+-s.balance:'ادا شدہ'}</div></div>`).join('')||'<p>کوئی نام نہیں ملا</p>';
+  document.querySelectorAll('.st').forEach(e=>e.onclick=()=>open_(all.find(s=>s.id==e.dataset.id)));
+}
+function open_(s){
+  const key='R'+Date.now(), kind=tab, ph=phone(s.phone);
+  const text=`السلام علیکم ورحمۃ اللہ۔ ${s.name}، ${kind==='s'?'ماہانہ فیس':'مقررہ ماہانہ رقم'} ${s.fee} روپے۔ ${s.balance>0?'باقی رقم '+s.balance+' روپے ہے، سہولت کے مطابق ادا فرما دیں۔':'ادائیگی موصول ہو چکی ہے۔'} جزاکم اللہ خیراً۔ مدرسہ اشرفیہ تجوید القرآن`;
+  modal(`<b>${esc(s.name)}</b><small>${esc(s.father)}</small><input id="a" type="number" value="${s.balance>0?s.balance:s.fee}"><button id="pay">رقم وصول کریں</button><button class="alt" id="wa">واٹس ایپ پیغام</button><button class="del" id="rm">فہرست سے خارج کریں</button>`);
+  $('#wa').onclick=()=>ph?window.open(`https://wa.me/${ph}?text=${encodeURIComponent(text)}`):say('موبائل نمبر درج نہیں');
+  $('#pay').onclick=()=>send('pay',{kind,id:s.id,amount:$('#a').value,key},'وصولی محفوظ ہو گئی');
+  $('#rm').onclick=e=>{const b=e.target;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='تصدیق: دوبارہ دبائیں';return}send('remove',{kind,id:s.id},'خارج کر دیا گیا')};
+}
+function form(){
+  const kind=tab, f=[['name','نام'],['father',kind==='s'?'ولدیت':'دکان کا نام'],['phone','موبائل'],['fee','ماہانہ رقم'],['arrears','سابقہ بقایا']];
+  if(kind==='d')f.push(['day','وصولی کی تاریخ (1 تا 31)']);
+  modal('<form id="f">'+f.map(x=>`<input name="${x[0]}" placeholder="${x[1]}">`).join('')+'<button>شامل کریں</button></form>');
+  $('#f').onsubmit=e=>{e.preventDefault();send('add',{kind,...Object.fromEntries(new FormData(e.target))},'شامل ہو گیا')};
+}
+function expense(p){
+  const key='X'+Date.now();let ink=false,on=false,photo='';
+  p.innerHTML=`<select id="h">${opts(['حوالگی مہتمم','تنخواہ','بجلی و گیس','راشن','تعمیر و مرمت','متفرق'])}</select><input id="n" placeholder="وصول کنندہ کا نام"><input id="a" type="number" placeholder="رقم"><small>ثبوت کی تصویر</small><input id="ph" type="file" accept="image/*"><small>وصول کنندہ کے دستخط</small><canvas id="c" width="600" height="220"></canvas><button class="del" id="cl">دستخط صاف کریں</button><button id="go">خرچ محفوظ کریں</button>`;
+  const c=$('#c'),g=c.getContext('2d'),pt=e=>{const r=c.getBoundingClientRect();return[(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height]};
+  const clear=()=>{g.fillStyle='#fff';g.fillRect(0,0,600,220);g.lineWidth=4;g.lineCap='round';g.strokeStyle='#0b2a6b';ink=false};clear();
+  c.onpointerdown=e=>{on=true;c.setPointerCapture(e.pointerId);g.beginPath();g.moveTo(...pt(e))};
+  c.onpointermove=e=>{if(on){g.lineTo(...pt(e));g.stroke();ink=true}};c.onpointerup=c.onpointercancel=()=>on=false;
+  $('#cl').onclick=clear;
+  $('#ph').onchange=async e=>{photo='';if(!e.target.files[0])return;const i=await createImageBitmap(e.target.files[0]),k=Math.min(1,1000/Math.max(i.width,i.height)),v=document.createElement('canvas');v.width=i.width*k;v.height=i.height*k;v.getContext('2d').drawImage(i,0,0,v.width,v.height);photo=v.toDataURL('image/jpeg',.7)};
+  $('#go').onclick=()=>send('expense',{key,head:$('#h').value,name:$('#n').value.trim(),amount:$('#a').value,sign:ink?c.toDataURL('image/png'):'',photo},'خرچ محفوظ ہو گیا');
+}
+</script>
+<script>
+PAGES.p='رپورٹ';
+const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){say('موبائل میں جگہ نہیں');throw e}}, load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
+const hash=async v=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v))),b=>b.toString(16)).join('');
+call=async function(action,extra={}){
+  say('انتظار فرمائیں…');
+  try{const r=await(await fetch(get('api'),{method:'POST',body:JSON.stringify({action,pin,...extra})})).json();
+    $('#msg').textContent='';if(r.error){say(r.error);return}
+    if(r.s&&!r.ro){store('cache',r);store('h',await hash(pin))}return r}
+  catch(e){say('انٹرنیٹ سے رابطہ نہیں');return null}
+};
+let flushing=false;
+async function flush(){
+  if(flushing||!pin||D?.ro)return;flushing=true;
+  let q=load('queue',[]),r;
+  while(q.length){const x=await call(q[0].a,q[0].q);if(!x)break;r=x;q=load('queue',[]).slice(1);store('queue',q)}
+  flushing=false;if(r&&!q.length)show(r);else if(D)draw();
+}
+addEventListener('online',flush);
+send=async function(a,q,done){
+  if(!['pay','receipt','expense'].includes(a)){const r=await call(a,q);if(r){show(r);say(done)}return}
+  const amt=Number(q.amount);
+  if(!(amt>0))return say('رقم درست لکھیں');
+  if(a==='expense'&&(!q.name||(q.head==='حوالگی مہتمم'&&!q.sign)))return say('نام لکھیں اور دستخط کروائیں');
+  if(a==='receipt'&&!q.name)return say('نام لکھیں');
+  q.at=Date.now();store('queue',[...load('queue',[]),{a,q}]);
+  const s=a==='pay'&&D[q.kind].find(x=>x.id==q.id);
+  if(s)s.balance-=amt;
+  D.total+=a==='expense'?-amt:amt;
+  if(a==='expense')D.spent+=amt;else{const t=s?(q.kind==='s'?'فیس':'دکان'):q.type;D.month[t]=(D.month[t]||0)+amt}
+  store('cache',D);dlg.close();draw();
+  if(a!=='expense'){
+    const ph=s?phone(s.phone):q.ph, name=s?s.name+(q.kind==='s'?' ولد '+s.father:''):q.name;
+    const t=`السلام علیکم ورحمۃ اللہ۔\n${name}\nرقم ${amt} روپے وصول ہو گئی ہے${s?' ('+(q.kind==='s'?'فیس':'دکان')+')':' ('+q.type+')'}۔${s?'\nباقی بقایا: '+Math.max(0,s.balance):''}\nرسید: ${q.key}، تاریخ: ${new Date().toLocaleDateString('en-GB')}\nجزاکم اللہ خیراً\nمدرسہ اشرفیہ تجوید القرآن، دریا خان`;
+    msgBox('وصولی محفوظ ہو گئی',ph,t);
+  }else say(done);
+  flush();
+};
+function msgBox(title,ph,t){
+  modal(`<p>${title}</p>`+(ph?`<button id="wa">واٹس ایپ پیغام</button><button class="alt" id="sm">SMS پیغام</button>`:'<small>موبائل نمبر درج نہیں</small>'));
+  if(ph){$('#wa').onclick=()=>window.open(`https://wa.me/${ph}?text=${encodeURIComponent(t)}`);$('#sm').onclick=()=>location.href=`sms:+${ph}?body=${encodeURIComponent(t)}`}
+}
+form=function(){
+  const k=tab, f=[['name','نام'],['father',k==='s'?'ولدیت':'دکان کا نام'],['phone','موبائل'],['fee','ماہانہ رقم'],['arrears','سابقہ بقایا']];
+  if(k==='d')f.push(['day','وصولی کی تاریخ (1 تا 31)']);
+  modal('<form id="f">'+f.map(x=>`<input name="${x[0]}" placeholder="${x[1]}">`).join('')+(k==='s'?`<select name="day">${opts(['ناظرہ','حفظ','تجوید'])}</select>`:'')+'<button>شامل کریں</button></form>');
+  $('#f').onsubmit=e=>{e.preventDefault();send('add',{kind:k,...Object.fromEntries(new FormData(e.target))},'شامل ہو گیا')};
+};
+function pad(c){
+  const g=c.getContext('2d');let on=false;c.ink=false;g.lineWidth=4;g.lineCap='round';g.strokeStyle='#0b2a6b';
+  const pt=e=>{const r=c.getBoundingClientRect();return[(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height]};
+  c.onpointerdown=e=>{on=true;c.setPointerCapture(e.pointerId);g.beginPath();g.moveTo(...pt(e))};
+  c.onpointermove=e=>{if(on){g.lineTo(...pt(e));g.stroke();c.ink=true}};c.onpointerup=c.onpointercancel=()=>on=false;
+}
+const base=draw;
+draw=function(){
+  base();const p=$('#page'), n=load('queue',[]).length;document.body.classList.toggle('ro',!!D.ro);
+  if(n)p.insertAdjacentHTML('afterbegin',`<p class="due">بھیجنا باقی: ${n}</p>`);
+  if(tab==='r'){
+    $('#t').insertAdjacentHTML('beforeend',opts(['ابتدائی رقم']));
+    $('#go').onclick=()=>send('receipt',{key:'R'+Date.now(),name:$('#n').value.trim(),type:$('#t').value,amount:$('#a').value,ph:phone($('#ph').value)});
+  }
+  if(tab==='h'&&!D.ro){p.insertAdjacentHTML('beforeend','<input id="vc" inputmode="numeric" placeholder="مہتمم کا معائنہ کوڈ (6 ہندسے)"><button class="alt" id="vs">معائنہ کوڈ محفوظ کریں</button>');$('#vs').onclick=()=>send('setView',{code:$('#vc').value},'کوڈ محفوظ ہو گیا')}
+  if(tab==='p')reportPage(p);
+};
+function reportPage(p){
+  const today=new Date().toLocaleDateString('en-CA');
+  p.innerHTML=`<div class="np"><small>تاریخ سے، تاریخ تک</small><input id="from" type="date" value="${today.slice(0,8)}01"><input id="to" type="date" value="${today}"><select id="k">${opts(['مکمل خلاصہ','آمدن','صدقات و زکوٰۃ','اخراجات','نادہندگان'])}${D.s.map(s=>`<option value="${esc(s.id)}">کھاتہ: ${esc(s.name)} ولد ${esc(s.father)}</option>`).join('')}</select><button id="run">رپورٹ دیکھیں</button></div><div id="out"></div>`;
+  $('#run').onclick=run;
+}
+const table=(head,rs)=>`<table><tr>${head.map(x=>`<th>${x}</th>`).join('')}</tr>${rs.map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</table>`;
+const sum=a=>a.reduce((t,x)=>t+x.amt,0);
+async function run(){
+  const k=$('#k').value, who=D.s.find(s=>String(s.id)===k), from=$('#from').value, to=$('#to').value;
+  const r=await call('report',{from,to,id:who?.id});if(!r)return;
+  const inc=list=>table(['تاریخ','نام','مد','رقم','رسید'],list.map(x=>[x.d,esc(x.name),x.type,x.amt,esc(x.no)]).concat([['','<b>کل</b>','',sum(list),'']]));
+  const out=()=>'<h3>اخراجات</h3>'+table(['تاریخ','تفصیل','رقم','ثبوت / دستخط'],r.exp.map(x=>[x.d,esc(x.head+'، '+x.name),x.amt,[x.photo,x.sign].filter(Boolean).map(u=>`<img src="${u}">`).join('')]).concat([['','<b>کل</b>',sum(r.exp),'']]));
+  const fee=r.pay.filter(x=>x.type==='فیس'), other=r.pay.filter(x=>x.type!=='فیس');
+  let body, title=who?'کھاتہ: '+esc(who.name)+' ولد '+esc(who.father):k;
+  if(who)body=table(['مہینہ','واجب فیس'],r.due.map(x=>[x[1],x[2]]))+inc(fee.filter(x=>x.id==who.id))+`<p>موجودہ کل بقایا: ${who.balance}</p>`;
+  else if(k==='نادہندگان')body=table(['نام','ولدیت','درجہ','موجودہ بقایا'],D.s.filter(s=>s.balance>0).map(s=>[esc(s.name),esc(s.father),esc(s.day),s.balance]))+'<div class="np" id="rem">'+D.s.filter(s=>s.balance>0).map(s=>`<button class="alt" data-id="${esc(s.id)}">یاد دہانی: ${esc(s.name)} ولد ${esc(s.father)}</button>`).join('')+'</div>';
+  else if(k==='آمدن')body=inc(r.pay);
+  else if(k==='صدقات و زکوٰۃ')body=inc(r.pay.filter(x=>x.type==='صدقہ'||x.type==='زکوٰۃ'));
+  else if(k==='اخراجات')body=out();
+  else body=table(['مد','رقم'],[['پچھلی باقی رقم',r.opening],['طلبہ کی فیس (کل)',sum(fee)],['دیگر آمدن',sum(other)],['اخراجات',sum(r.exp)],['<b>باقی رقم</b>',r.opening+sum(r.pay)-sum(r.exp)]])+'<h3>دیگر آمدن</h3>'+inc(other)+out();
+  $('#out').innerHTML=`<div class="head"><img src="icon-192.png" alt=""><h3>مدرسہ اشرفیہ تجوید القرآن، دریا خان</h3><p>${title}<br>${from} سے ${to}</p></div>${body}<p>دستخط مہتمم:</p><canvas id="ms" width="600" height="160"></canvas><button class="np" id="pr">پرنٹ / PDF</button>`;
+  pad($('#ms'));$('#pr').onclick=()=>print();
+  document.querySelectorAll('#rem button').forEach(b=>b.onclick=()=>{const s=D.s.find(x=>x.id==b.dataset.id);msgBox('یاد دہانی',phone(s.phone),`السلام علیکم ورحمۃ اللہ۔ محترم! ${s.name} ولد ${s.father} کی فیس ${s.balance} روپے باقی ہے۔ سہولت کے مطابق جلد ادا فرما دیں۔ جزاکم اللہ خیراً۔ مدرسہ اشرفیہ تجوید القرآن، دریا خان`)});
+}
+const online=login;
+login=function(){
+  online();const f=$('#f');if(!f)return;
+  f.onsubmit=async e=>{e.preventDefault();pin=$('#p').value;const r=await call('load');
+    if(r){if(r.mustChange)return changePin();show(r);flush()}
+    else if(r===null&&load('h')===await hash(pin)){show(load('cache'));say('آف لائن: اندراج موبائل میں محفوظ ہوگا')}};
+};
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+login();
+</script></body></html>
