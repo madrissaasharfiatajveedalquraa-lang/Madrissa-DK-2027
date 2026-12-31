@@ -231,5 +231,33 @@ login=function(){
   const unlock=async()=>{try{await navigator.credentials.get({publicKey:{challenge:rand(),allowCredentials:[{type:'public-key',id:unb64(f.id)}],userVerification:'required',timeout:60000}});$('#p').value=atob(f.p);form_.requestSubmit()}catch(e){}};
   $('#fl').onclick=unlock;unlock();
 };
-login();
+const draw3=draw;
+draw=function(){
+  draw3();if(tab!=='e'||D.ro)return;
+  $('#page').insertAdjacentHTML('beforeend',`<h3>دور سے دستخط (حوالگی مہتمم)</h3><small>اوپر نام اور رقم لکھیں</small><input id="mph" inputmode="tel" placeholder="مہتمم صاحب کا موبائل" value="${esc(load('mph',''))}"><button class="alt" id="sl">دستخط کا لنک بنائیں</button>`);
+  $('#sl').onclick=async e=>{
+    const name=$('#n').value.trim(), amount=$('#a').value, ph=phone($('#mph').value);
+    if(!name||!(amount>0))return say('نام اور رقم لکھیں');
+    store('mph',$('#mph').value);e.target.disabled=true;
+    const r=await call('signLink',{key:'X'+Date.now(),name,amount});
+    if(!r){e.target.disabled=false;return}
+    show(r);
+    const link=location.origin+location.pathname+'#s='+r.token+'&a='+encodeURIComponent(get('api'));
+    const t=`السلام علیکم۔ ${amount} روپے کی حوالگی پر دستخط کے لیے یہ لنک کھولیں:\n${link}`;
+    msgBox('لنک تیار ہے',ph,t);
+    $('#x').insertAdjacentHTML('beforebegin','<button class="alt" id="cp">لنک کاپی کریں</button>');
+    $('#cp').onclick=()=>navigator.clipboard.writeText(link).then(()=>say('لنک کاپی ہو گیا'));
+  };
+};
+async function signPage(q){
+  const api=q.get('a')||'';if(!api.startsWith('https://script.google.com/'))return say('لنک درست نہیں');
+  const req=async body=>{say('انتظار فرمائیں…');try{const r=await(await fetch(api,{method:'POST',body:JSON.stringify({token:q.get('s'),...body})})).json();$('#msg').textContent='';if(r.error){say(r.error);return}return r}catch(e){say('انٹرنیٹ سے رابطہ نہیں')}};
+  const r=await req({action:'signInfo'});if(!r)return;
+  app.innerHTML=`<h3>حوالگی کے دستخط</h3><p>نام: ${esc(r.name)}<br>رقم: ${r.amount} روپے<br>تاریخ: ${r.date}</p><canvas id="c" width="600" height="260"></canvas><button id="ok">دستخط محفوظ کریں</button><button class="del" id="cl">صاف کریں</button>`;
+  const c=$('#c');pad(c);
+  $('#cl').onclick=()=>{c.getContext('2d').clearRect(0,0,c.width,c.height);c.ink=false};
+  $('#ok').onclick=async()=>{if(!c.ink)return say('پہلے دستخط کریں');if(await req({action:'signSave',sign:c.toDataURL('image/png')}))app.innerHTML='<h3>دستخط محفوظ ہو گئے۔ جزاکم اللہ خیراً</h3>'};
+}
+const hq=new URLSearchParams(location.hash.slice(1));
+if(hq.get('s'))signPage(hq);else login();
 </script></body></html>
