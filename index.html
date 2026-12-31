@@ -20,7 +20,8 @@ nav{display:flex;gap:6px}nav button{background:#fff;color:var(--blue);padding:4p
 main{max-width:640px}header{background:linear-gradient(160deg,#123a8c,#071d4d)}button,.st,.sum div{box-shadow:0 2px 8px #0b2a6b1f}.st{border-radius:12px;margin:6px 0;border:0;border-inline-start:4px solid var(--gold)}nav{overflow-x:auto}nav button{white-space:nowrap;font-size:13px}
 table{width:100%;border-collapse:collapse;background:#fff;font-size:12px}th{background:var(--blue);color:#fff}th,td{border:1px solid #9aa8cc;padding:3px 5px;text-align:center}td img{max-width:80px;max-height:60px}.head{text-align:center}.head img{width:80px}
 .ro nav [data-k=r],.ro nav [data-k=e],.ro nav [data-k=c],.ro #new,.ro #pay,.ro #rm,.ro #no{display:none}
-@media print{header,nav,.np,#msg,#page>.due{display:none!important}body{background:#fff}main{max-width:none;padding:0}th{color:#000;background:#ddd}tr{break-inside:avoid}}
+@page{size:A4 portrait;margin:12mm}
+@media print{html,body{width:auto}#page,#out{width:100%}table{font-size:11pt}thead,tr:first-child{break-after:avoid}td img{max-width:35mm;max-height:18mm}.head img{width:28mm}#ms{width:70mm;height:auto}header,nav,.np,#msg,#page>.due{display:none!important}body{background:#fff}main{max-width:none;padding:0}th{color:#000;background:#ddd}tr{break-inside:avoid}}
 </style></head><body>
 <header><img src="icon-192.png" alt="مدرسے کا لوگو"><h1>مدرسہ اشرفیہ تجوید القرآن، دریا خان</h1></header>
 <main id="app"></main><dialog id="dlg"></dialog><div id="msg"></div>
@@ -59,8 +60,8 @@ function draw(){
   const p=$('#page'), m=D.month, box=(t,v,c='')=>`<div>${t}<b class="${c}">${v||0}</b></div>`;
   if(tab==='h'){
     p.innerHTML=`<div class="sum">${box('موجودہ رقم',D.total)}</div><p>اس ماہ</p><div class="sum">${box('فیس',m['فیس'])}${box('صدقات و زکوٰۃ',(m['صدقہ']||0)+(m['زکوٰۃ']||0))}</div><br><div class="sum">${box('دکانیں',m['دکان'])}${box('عطیہ و متفرق',(m['عطیہ']||0)+(m['متفرق']||0))}${box('اخراجات',D.spent,'due')}</div><p>تازہ اندراجات</p>`+
-    D.recent.map(x=>`<div class="st" data-k="${esc(x.key)}"><div class="${x.off?'off':''}">${esc(x.title)}<small>${new Date(x.t).toLocaleString('en-GB')} ${esc(x.off||'')}</small></div><b>${x.amount}</b></div>`).join('');
-    p.querySelectorAll('.st').forEach(e=>e.onclick=()=>{const x=D.recent.find(y=>y.key===e.dataset.k);if(x.off)return;
+    D.recent.filter(x=>!x.off||x.off==='دستخط باقی').map(x=>`<div class="st" data-k="${esc(x.key)}"><div class="${x.off?'off':''}">${esc(x.title)}<small>${new Date(x.t).toLocaleString('en-GB')} ${esc(x.off||'')}</small>${!D.ro&&(!x.off||x.off==='دستخط باقی')?'<small class="due">منسوخ کرنے کے لیے دبائیں</small>':''}</div><b>${x.amount}</b></div>`).join('');
+    p.querySelectorAll('.st').forEach(e=>e.onclick=()=>{const x=D.recent.find(y=>y.key===e.dataset.k);if(x.off&&x.off!=='دستخط باقی')return;
       modal(`<p>${esc(x.title)}: ${x.amount}</p><input id="why" placeholder="منسوخی کی وجہ"><button id="no">اندراج منسوخ کریں</button>`);
       $('#no').onclick=()=>send('cancel',{key:x.key,reason:$('#why').value},'اندراج منسوخ ہو گیا')});
   }else if(tab==='s'||tab==='d'){
@@ -124,7 +125,7 @@ async function flush(){
   if(flushing||!pin||D?.ro)return;flushing=true;
   let q=load('queue',[]),r;
   while(q.length){const x=await call(q[0].a,q[0].q);if(!x)break;r=x;q=load('queue',[]).slice(1);store('queue',q)}
-  flushing=false;if(r&&!q.length)show(r);else if(D)draw();
+  flushing=false;if(r&&!q.length)D=r;if(D)repaint();
 }
 addEventListener('online',flush);
 send=async function(a,q,done){
@@ -258,6 +259,20 @@ async function signPage(q){
   $('#cl').onclick=()=>{c.getContext('2d').clearRect(0,0,c.width,c.height);c.ink=false};
   $('#ok').onclick=async()=>{if(!c.ink)return say('پہلے دستخط کریں');if(await req({action:'signSave',sign:c.toDataURL('image/png')}))app.innerHTML='<h3>دستخط محفوظ ہو گئے۔ جزاکم اللہ خیراً</h3>'};
 }
+function repaint(){
+  if(!['h','s','d'].includes(tab))return;
+  const v=$('#q')?.value, typing=document.activeElement?.id;draw();
+  if(v){$('#q').value=v;list()}if(typing&&$('#'+typing))$('#'+typing).focus();
+}
+const login3=login;
+login=function(){
+  login3();const f=$('#f');if(!f)return;const slow=f.onsubmit;
+  f.onsubmit=async e=>{e.preventDefault();const v=$('#p').value, c=load('cache',null);
+    if(!c||load('h','')!==await hash(v))return slow(e);
+    pin=v;show(c);
+    if(load('queue',[]).length)return flush();
+    const r=await call('load');if(r){if(r.mustChange)return changePin();D=r;repaint()}};
+};
 const hq=new URLSearchParams(location.hash.slice(1));
 if(hq.get('s'))signPage(hq);else login();
 </script></body></html>
