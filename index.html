@@ -19,7 +19,7 @@ dialog{border:0;border-top:5px solid var(--gold);border-radius:16px;width:min(92
 nav{display:flex;gap:6px}nav button{background:#fff;color:var(--blue);padding:4px}nav button.on{background:var(--blue);color:#fff}canvas{width:100%;background:#fff;border:1px dashed var(--blue);border-radius:10px;touch-action:none}.off{text-decoration:line-through;opacity:.6}
 main{max-width:640px}header{background:linear-gradient(160deg,#123a8c,#071d4d)}button,.st,.sum div{box-shadow:0 2px 8px #0b2a6b1f}.st{border-radius:12px;margin:6px 0;border:0;border-inline-start:4px solid var(--gold)}nav{overflow-x:auto}nav button{white-space:nowrap;font-size:13px}
 table{width:100%;border-collapse:collapse;background:#fff;font-size:12px}th{background:var(--blue);color:#fff}th,td{border:1px solid #9aa8cc;padding:3px 5px;text-align:center}td img{max-width:80px;max-height:60px}.head{text-align:center}.head img{width:80px}
-.ro nav [data-k=r],.ro nav [data-k=e],.ro #new,.ro #pay,.ro #rm,.ro #no{display:none}
+.ro nav [data-k=r],.ro nav [data-k=e],.ro nav [data-k=c],.ro #new,.ro #pay,.ro #rm,.ro #no{display:none}
 @media print{header,nav,.np,#msg,#page>.due{display:none!important}body{background:#fff}main{max-width:none;padding:0}th{color:#000;background:#ddd}tr{break-inside:avoid}}
 </style></head><body>
 <header><img src="icon-192.png" alt="مدرسے کا لوگو"><h1>مدرسہ اشرفیہ تجوید القرآن، دریا خان</h1></header>
@@ -204,5 +204,31 @@ login=function(){
     else if(r===null&&load('h')===await hash(pin)){show(load('cache'));say('آف لائن: اندراج موبائل میں محفوظ ہوگا')}};
 };
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+PAGES.c='ترتیبات';
+const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b))), unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)), rand=()=>crypto.getRandomValues(new Uint8Array(32));
+const draw2=draw;
+draw=function(){
+  draw2();if(tab!=='c')return;
+  const p=$('#page'), on=load('fp',null);
+  p.innerHTML=`<h3>PIN تبدیل کریں</h3><form id="pf"><input id="o" type="password" inputmode="numeric" placeholder="موجودہ PIN"><input id="n1" type="password" inputmode="numeric" placeholder="نیا PIN"><input id="n2" type="password" inputmode="numeric" placeholder="نیا PIN دوبارہ"><button>PIN تبدیل کریں</button></form><h3>فنگر پرنٹ</h3><button class="alt" id="fpb">${on?'فنگر پرنٹ بند کریں':'فنگر پرنٹ فعال کریں'}</button>`;
+  $('#pf').onsubmit=async e=>{e.preventDefault();const n=$('#n1').value;
+    if($('#o').value!==pin)return say('موجودہ PIN غلط ہے');
+    if(n!==$('#n2').value)return say('دونوں نئے PIN ایک جیسے نہیں');
+    if(!await call('changePin',{newPin:n}))return;
+    pin=n;store('h',await hash(n));const f=load('fp',null);if(f)store('fp',{...f,p:btoa(n)});e.target.reset();say('PIN تبدیل ہو گیا')};
+  $('#fpb').onclick=async()=>{
+    if(on){localStorage.removeItem('fp');draw();return say('فنگر پرنٹ بند ہو گیا')}
+    try{const c=await navigator.credentials.create({publicKey:{challenge:rand(),rp:{name:'مدرسہ حساب'},user:{id:rand(),name:'admin',displayName:'Admin'},pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required'},timeout:60000}});
+      store('fp',{id:b64(c.rawId),p:btoa(pin)});draw();say('فنگر پرنٹ فعال ہو گیا')}
+    catch(e){say('فعال نہیں ہوا۔ موبائل میں سکرین لاک اور فنگر پرنٹ دیکھیں')}
+  };
+};
+const login2=login;
+login=function(){
+  login2();const form_=$('#f'), f=load('fp',null);if(!form_||!f)return;
+  form_.insertAdjacentHTML('afterend','<button class="alt" id="fl">فنگر پرنٹ سے کھولیں</button>');
+  const unlock=async()=>{try{await navigator.credentials.get({publicKey:{challenge:rand(),allowCredentials:[{type:'public-key',id:unb64(f.id)}],userVerification:'required',timeout:60000}});$('#p').value=atob(f.p);form_.requestSubmit()}catch(e){}};
+  $('#fl').onclick=unlock;unlock();
+};
 login();
 </script></body></html>
