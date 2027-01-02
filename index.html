@@ -1,7 +1,7 @@
 <!doctype html><html lang="ur" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>مدرسہ اشرفیہ حساب</title>
 <link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#0b2a6b">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400;700&family=Noto+Naskh+Arabic:wght@400;700&display=swap" rel="stylesheet">
 <style>
 :root{--blue:#0b2a6b;--gold:#d9a62e;--green:#0d7a3f;--paper:#f3f6fc;--ink:#14213d;--red:#b3261e}
 *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/2.1 'Noto Nastaliq Urdu',serif}
@@ -22,6 +22,23 @@ table{width:100%;border-collapse:collapse;background:#fff;font-size:12px}th{back
 .ro nav [data-k=r],.ro nav [data-k=e],.ro nav [data-k=c],.ro #new,.ro #pay,.ro #rm,.ro #no{display:none}
 @page{size:A4 portrait;margin:12mm}
 @media print{html,body{width:auto}#page,#out{width:100%}table{font-size:11pt}thead,tr:first-child{break-after:avoid}td img{max-width:35mm;max-height:18mm}.head img{width:28mm}#ms{width:70mm;height:auto}header,nav,.np,#msg,#page>small,#page>.due{display:none!important}body{background:#fff}main{max-width:none;padding:0}th{color:#000;background:#ddd}tr{break-inside:avoid}}
+@media print{
+@page{size:A4 portrait;margin:8mm}
+body{font:10pt/1.5 'Noto Naskh Arabic',serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.head{display:grid;grid-template-columns:20mm 1fr;align-items:center;column-gap:3mm;border-bottom:2px solid #d9a62e;padding-bottom:1.5mm;margin-bottom:2mm}
+.head img{grid-row:span 2;width:20mm}.head h3{margin:0;font-size:15pt;color:#0b2a6b}.head p{margin:0}
+#out h3,#page h3{margin:2mm 0 1mm;font-size:12pt}#out p,#page p{margin:1mm 0}
+table{font-size:9.5pt;line-height:1.35;box-shadow:none}thead{display:table-header-group}tr{break-inside:avoid}
+th,td{padding:.6mm 1.5mm;border:.5pt solid #7c8bb5}th{background:#0b2a6b!important;color:#fff!important}
+tbody tr:nth-child(even){background:#eef2fa}tbody tr:last-child{font-weight:700}
+td img{max-width:25mm;max-height:10mm;vertical-align:middle}#ms{width:55mm;height:15mm;border:0;border-bottom:.8pt solid #000;border-radius:0;display:block}
+}
+.head{display:grid;grid-template-columns:auto 1fr;column-gap:0;row-gap:0;align-items:stretch;padding:0;border:0;margin-bottom:2mm}
+.head img{grid-column:1;grid-row:1;width:64px;height:auto;box-sizing:content-box;padding:4px 8px;background:#0b2a6b;border-bottom:4px solid #d9a62e}
+.head h3{grid-column:2;grid-row:1;margin:0;display:flex;align-items:center;justify-content:center;background:#0b2a6b;color:#fff;border-bottom:4px solid #d9a62e;font-size:18px}
+.head p{grid-column:1/-1;text-align:center;font-weight:700}
+th,td{border:1px solid #14213d}
+@media print{body{font-size:12.5pt}.head{grid-template-columns:auto 1fr;column-gap:0;border:0;padding:0}.head img{grid-row:1;width:24mm;padding:1.5mm 2mm}.head h3{color:#fff;font-size:20pt}table{font-size:12pt;line-height:1.5}th,td{border:.8pt solid #14213d;padding:.8mm 1.5mm}tbody tr:last-child{background:#fbf0d2}}
 </style></head><body>
 <header><img src="icon-192.png" alt="مدرسے کا لوگو"><h1>مدرسہ اشرفیہ تجوید القرآن، دریا خان</h1></header>
 <main id="app"></main><dialog id="dlg"></dialog><div id="msg"></div>
@@ -179,7 +196,8 @@ function reportPage(p){
   p.innerHTML=`<div class="np"><small>تاریخ سے، تاریخ تک</small><input id="from" type="date" value="${today.slice(0,8)}01"><input id="to" type="date" value="${today}"><select id="k">${opts(['مکمل خلاصہ','آمدن','صدقات و زکوٰۃ','اخراجات','نادہندگان'])}${D.s.map(s=>`<option value="${esc(s.id)}">کھاتہ: ${esc(s.name)} ولد ${esc(s.father)}</option>`).join('')}</select><button id="run">رپورٹ دیکھیں</button></div><div id="out"></div>`;
   $('#run').onclick=run;
 }
-const table=(head,rs)=>`<table><tr>${head.map(x=>`<th>${x}</th>`).join('')}</tr>${rs.map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</table>`;
+const table=(head,rs)=>{if(head[0]==='تاریخ'||head[0]==='نام'){head=['نمبر',...head];let n=0;rs=rs.map(r=>[r[0]===''?'':++n,...r])}return table0(head,rs)};
+const table0=(head,rs)=>`<table><thead><tr>${head.map(x=>`<th>${x}</th>`).join('')}</tr></thead>${rs.map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</table>`;
 const sum=a=>a.reduce((t,x)=>t+x.amt,0);
 async function run(){
   const k=$('#k').value, who=D.s.find(s=>String(s.id)===k), from=$('#from').value, to=$('#to').value;
@@ -317,9 +335,11 @@ draw=function(){
 const draw5=draw;
 draw=function(){
   draw5();if(tab!=='h')return;
-  const tap=(el,fn)=>{el.style.cursor='pointer';el.insertAdjacentHTML('beforeend','<small>دیکھنے کے لیے دبائیں ▾</small>');el.onclick=fn};
+  const tap=(el,fn)=>{el.style.cursor='pointer';el.insertAdjacentHTML('beforeend','<small>دبائیں ▾</small>');el.onclick=fn};
   const bs=$('#bs'), bd=$('#bd'), cards=bs.previousElementSibling.children;
   bs.hidden=bd.hidden=true;
+  document.querySelectorAll('#page>.st').forEach(e=>e.remove());
+  [...document.querySelectorAll('#page>p')].find(e=>e.textContent==='تازہ اندراجات')?.remove();
   [[cards[0],'#ps','#pd'],[cards[1],'#pd','#ps']].forEach(([card,show_,hide])=>tap(card,()=>{
     $(hide).hidden=true;const l=$(show_);l.hidden=!l.hidden;if(!l.hidden)l.scrollIntoView({behavior:'smooth'})}));
   const types={'فیس':['فیس'],'صدقات و زکوٰۃ':['صدقہ','زکوٰۃ'],'دکانیں':['دکان'],'عطیہ و متفرق':['عطیہ','متفرق'],'اخراجات':null};
@@ -328,7 +348,20 @@ draw=function(){
     const title=card.firstChild.textContent;if(!(title in types))return;
     tap(card,()=>{
       const list=D.recent.filter(x=>!x.off&&thisMonth(x.t)&&(types[title]?types[title].some(k=>x.title.startsWith(k+'، ')):x.title.startsWith('خرچ:')));
-      modal(`<h3>${title}، اس ماہ</h3>`+(list.map(x=>`<div class="st"><div>${esc(x.title)}<small>${new Date(x.t).toLocaleDateString('en-GB')}</small></div><b>${x.amount}</b></div>`).join('')||'<p>کوئی اندراج نہیں</p>')+(list.length?`<p>کل: <b>${list.reduce((t,x)=>t+Number(x.amount),0)}</b></p>`:''));
+      modal(`<h3>${title}، اس ماہ</h3>`+(list.map(x=>`<div class="st ent" data-k="${esc(x.key)}"><div>${esc(x.title)}<small>${new Date(x.t).toLocaleDateString('en-GB')}</small></div><b>${x.amount}</b></div>`).join('')||'<p>کوئی اندراج نہیں</p>')+(list.length?`<p>کل: <b>${list.reduce((t,x)=>t+Number(x.amount),0)}</b></p>`:''));
+      if(list.length){
+        const total=list.reduce((t,x)=>t+Number(x.amount),0), day=x=>new Date(x.t).toLocaleDateString('en-GB'), name=x=>x.title.slice(x.title.indexOf(title==='اخراجات'?':':'،')+1).trim();
+        $('#x').insertAdjacentHTML('beforebegin','<button id="cw">فہرست واٹس ایپ کریں</button><button class="alt" id="cpr">پرنٹ / PDF</button>');
+        $('#cw').onclick=()=>window.open('https://wa.me/?text='+encodeURIComponent(`مدرسہ اشرفیہ تجوید القرآن، دریا خان\n${title}، ${now.getMonth()+1}/${now.getFullYear()}\n`+list.map((x,i)=>`${i+1}. ${name(x)}: ${x.amount} (${day(x)})`).join('\n')+`\nکل: ${total} روپے`));
+        $('#cpr').onclick=()=>{dlg.close();tab='print';
+          $('#page').innerHTML=`<div class="head"><img src="icon-192.png" alt=""><h3>مدرسہ اشرفیہ تجوید القرآن، دریا خان</h3><p>${title}، ${now.getMonth()+1}/${now.getFullYear()}</p></div>${table(['نمبر','تاریخ','تفصیل','رقم'],list.map((x,i)=>[i+1,day(x),esc(name(x)),x.amount]).concat([['','','<b>کل</b>',total]]))}<p>دستخط مہتمم:</p><canvas id="ms" width="600" height="160"></canvas><button class="np" id="pr">پرنٹ / PDF</button>`;
+          pad($('#ms'));$('#pr').onclick=()=>print();scrollTo(0,0)};
+      }
+      if(D.ro)return;
+      if(list.length)$('#x').insertAdjacentHTML('beforebegin','<small class="due">غلط اندراج منسوخ کرنے کے لیے اسے دبائیں</small>');
+      dlg.querySelectorAll('.ent').forEach(e=>e.onclick=()=>{const x=list.find(y=>String(y.key)===e.dataset.k);dlg.close();
+        modal(`<p>${esc(x.title)}: ${x.amount}</p><input id="why" placeholder="منسوخی کی وجہ"><button id="no">اندراج منسوخ کریں</button>`);
+        $('#no').onclick=()=>send('cancel',{key:x.key,reason:$('#why').value},'اندراج منسوخ ہو گیا')});
     });
   });
 };
