@@ -314,6 +314,24 @@ draw=function(){
   document.querySelectorAll('.pend').forEach(e=>e.onclick=()=>{if(D.ro)return;const k=e.dataset.k, x=D[k].find(y=>y.id==e.dataset.id);
     msgBox('یاد دہانی: '+esc(x.name),phone(x.phone),`السلام علیکم ورحمۃ اللہ۔ محترم! ${x.name}${k==='s'?' ولد '+x.father+' کی فیس':' ('+x.father+')، مقررہ رقم'} ${x.balance} روپے باقی ہے۔ سہولت کے مطابق ادا فرما دیں۔ جزاکم اللہ خیراً۔ مدرسہ اشرفیہ تجوید القرآن، دریا خان`)});
 };
+const draw5=draw;
+draw=function(){
+  draw5();if(tab!=='h')return;
+  const tap=(el,fn)=>{el.style.cursor='pointer';el.insertAdjacentHTML('beforeend','<small>دیکھنے کے لیے دبائیں ▾</small>');el.onclick=fn};
+  const bs=$('#bs'), bd=$('#bd'), cards=bs.previousElementSibling.children;
+  bs.hidden=bd.hidden=true;
+  [[cards[0],'#ps','#pd'],[cards[1],'#pd','#ps']].forEach(([card,show_,hide])=>tap(card,()=>{
+    $(hide).hidden=true;const l=$(show_);l.hidden=!l.hidden;if(!l.hidden)l.scrollIntoView({behavior:'smooth'})}));
+  const types={'فیس':['فیس'],'صدقات و زکوٰۃ':['صدقہ','زکوٰۃ'],'دکانیں':['دکان'],'عطیہ و متفرق':['عطیہ','متفرق'],'اخراجات':null};
+  const now=new Date(), thisMonth=t=>{const d=new Date(t);return d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear()};
+  document.querySelectorAll('#page .sum>div').forEach(card=>{
+    const title=card.firstChild.textContent;if(!(title in types))return;
+    tap(card,()=>{
+      const list=D.recent.filter(x=>!x.off&&thisMonth(x.t)&&(types[title]?types[title].some(k=>x.title.startsWith(k+'، ')):x.title.startsWith('خرچ:')));
+      modal(`<h3>${title}، اس ماہ</h3>`+(list.map(x=>`<div class="st"><div>${esc(x.title)}<small>${new Date(x.t).toLocaleDateString('en-GB')}</small></div><b>${x.amount}</b></div>`).join('')||'<p>کوئی اندراج نہیں</p>')+(list.length?`<p>کل: <b>${list.reduce((t,x)=>t+Number(x.amount),0)}</b></p>`:''));
+    });
+  });
+};
 const hq=new URLSearchParams(location.hash.slice(1));
 if(hq.get('s'))signPage(hq);else login();
 </script></body></html>
